@@ -1,8 +1,9 @@
+import {tlsLesson} from './teaching-inspector.mjs?v=1';
 import {createWholeCellAtlas} from './wholecell-atlas.mjs?v=2';
 import {parseWholeCell,readCompressed} from './wholecell-format.mjs?v=4';
 import {createShardReader} from './wholecell-shards.mjs?v=4';
 import {parseOverview,cellRings,insideRing as insideCellRing} from './wholecell-geometry.mjs?v=5';
-import {createContourRenderer,ringsGeometry} from './contour-renderer.mjs?v=5';
+import {createContourRenderer,ringsGeometry} from './contour-renderer.mjs?v=6';
 import {loadTLSBoundaries,tlsRings,tlsBounds} from './tls-boundaries.mjs?v=2';
 const base=new URL('./wholecell/',import.meta.url);
 const $=id=>document.getElementById(id), fmt=n=>Number(n).toLocaleString('en-US');
@@ -14,7 +15,7 @@ const labels={cell_area_um2:'Cell area',nuc_area_um2:'Nuclear area',cyto_area_um
  nuc_H_mean:'Nuclear hematoxylin OD',nuclear_containment:'Nuclear containment',match_distance_um:'Identity-link distance'};
 const fixed=(x,n=2)=>Number.isFinite(x)?x.toFixed(n):'Unavailable';
 
-export function createWholeCellViewer({canvas,state:S,taxonomy,request,navigate}){
+export function createWholeCellViewer({canvas,state:S,taxonomy,request,navigate,onRegion}){
   const gl=canvas.getContext('webgl',{alpha:true,antialias:false,premultipliedAlpha:false,preserveDrawingBuffer:true});
   const tlsCanvas=$('tlscells'),tlsGL=tlsCanvas.getContext('webgl',{alpha:true,antialias:false,premultipliedAlpha:false,preserveDrawingBuffer:true});
   let manifest,index,colourTouched=false,epoch=0,abort,cache=new Map(),pending=new Map(),failed=new Set(),currentRegion=null,selected=null,geometryBase=base,boundaryLoadError=false;
@@ -23,15 +24,17 @@ export function createWholeCellViewer({canvas,state:S,taxonomy,request,navigate}
   let renderer=null,tlsRenderer=null,worker=null,workerID=0,activeNative=0,activeOverview=0,neededNative=new Set(),neededOverview=new Set(),pickEpoch=0,overviewQueue=[],overviewPaintTimer=0,geometryVersion=0,lastDrawKey=null,lastStyleKey=null,paintedOverview=new Set();
   const shardReader=createShardReader(()=>geometryBase);
   const atlas=createWholeCellAtlas($('wholecell-atlas'),S,()=>geometryBase,()=>{geometryVersion++;request();});
+  let slideLoad=Promise.resolve();
   const controls=$('wholecell-controls');
-  controls.innerHTML=`<h2 id="wc-heading">Whole-cell morphology <span class="wc-pill">v6 + v15</span></h2>
-    <details id="wc-tls-settings" open><summary>TLS interpretation</summary>
-    <label class="wc-label" for="wc-tls-colour">TLS contour colours</label><select id="wc-tls-colour"><option value="composition">NuClass composition phenotype</option><option value="stage">Science E/P/S prediction</option></select>
-    <label class="wc-label" for="wc-tls-filter">Show TLS candidates</label><select id="wc-tls-filter"><option value="all">All candidate types</option></select>
-    <label class="wc-label" for="wc-tls-boundary">TLS boundary</label><select id="wc-tls-boundary"><option value="continuous">Continuous outer boundary · v2</option><option value="refined">Previous H&E refinement · 5 µm</option><option value="raw">Original density mask · 25 µm</option></select>
+  controls.innerHTML=`<h2 id="wc-heading">Overlay settings</h2>
+    <details id="wc-tls-settings"><summary>TLS settings</summary>
+    <label class="wc-label" for="wc-tls-colour">Contour colour</label><select id="wc-tls-colour"><option value="uniform">Bright yellow</option><option value="stage">By E/P/S stage</option><option value="composition">By cell composition</option></select>
+    <label class="wc-label" for="wc-tls-filter">Filter TLS</label><select id="wc-tls-filter"><option value="all">All TLS candidates</option></select>
+    <label class="wc-label" for="wc-tls-boundary">TLS boundary</label><select id="wc-tls-boundary"><option value="continuous">Continuous outline</option><option value="refined">Previous H&E refinement</option><option value="raw">Original density mask</option></select>
     <p id="wc-boundary-status" class="wc-source" role="status"></p>
     <label class="setting" for="wc-tls-width">TLS line width <input id="wc-tls-width" type="range" min="1" max="6" step="0.25" value="2.75"></label><div id="wc-tls-counts" class="wc-tls-counts"></div><div id="wc-tls-legend"></div>
-    <p class="wc-source">The continuous boundary fills internal holes and closes narrow clefts around each candidate, with a smoothed outer edge. Internal lumina are enclosed. Original counts, composition and E/P/S predictions use the original 25 µm candidates; the new envelope area is reported separately. Boundaries are unreviewed predictions. Dashed stage outlines indicate crop-sensitive predictions.</p></details>
+    <p class="wc-source">Dashed outlines mark crop-sensitive stage calls. <a href="https://doi.org/10.1126/science.adz2742" target="_blank" rel="noopener">Stage model</a></p>
+    <label class="wc-label" for="wc-region">Go to a region</label><select id="wc-region"><option value="">Choose a region</option></select></details>
     <div id="wc-geometry-settings"><label class="check"><input id="wc-show" type="checkbox" checked> Whole-cell contours</label>
     <label class="check wc-check"><input id="wc-nuclei" type="checkbox"> Nuclear contours</label>
     <label class="wc-label" for="wc-cell-style">Whole-cell style</label><select id="wc-cell-style"><option value="outline">Outline</option><option value="filled">Colour fill + outline</option></select>
@@ -41,15 +44,12 @@ export function createWholeCellViewer({canvas,state:S,taxonomy,request,navigate}
     <label class="check wc-check"><input id="wc-halo" type="checkbox"> White outline halo</label>
     <label class="setting" for="wc-opacity">Outline opacity <input id="wc-opacity" type="range" min="0.1" max="1" step="0.05" value="0.95"></label>
     <label class="setting" for="wc-fill-opacity">Fill opacity <input id="wc-fill-opacity" type="range" min="0.05" max="1" step="0.05" value="0.3"></label>
-    <label class="check wc-check"><input id="wc-background" type="checkbox"> Show background-rejected raw predictions</label><p class="wc-scale">Tissue filtering protects against glass noise. All original valid nuclear locations are retained; raw background predictions remain inspectable.</p>
+    <label class="check wc-check"><input id="wc-background" type="checkbox"> Show background-rejected raw predictions</label>
     <label class="check wc-check"><input id="wc-failed" type="checkbox" checked> Include masks rejected for measurement (gray)</label>
     <label class="setting">Colour <select id="wc-colour"><option value="0">NuClass v15 type</option><option value="1">NuClass previous whole-slide type</option><option value="2">Nuclear / cell area</option><option value="3">Cell area</option><option value="4">Nuclear displacement</option></select></label>
     <div id="wc-scale" class="wc-scale">Type colours match the 47-class palette. Gray: unlinked or QC failure.</div><div class="actions"><button id="wc-export-view">Export cell view</button></div></div>
     <p id="wc-status" class="subtle" role="status" aria-live="polite">Loading whole-cell coverage…</p>
     <button id="wc-retry" hidden>Retry whole-cell data</button>
-    <label class="wc-label" for="wc-region">Candidate / control</label><select id="wc-region"><option value="">Choose a region</option></select>
-    <div id="wc-region-summary" class="wc-summary"></div>
-    <a class="wc-link" href="evidence.html" target="_blank" rel="noopener">Evidence, definitions & all regions ↗</a>
     <details id="wc-review"><summary>Pathology review · saved locally</summary><div id="wc-review-fields"></div>
       <label class="wc-label" for="wc-review-note">Review note</label><textarea id="wc-review-note" rows="3" maxlength="4000"></textarea>
       <div class="actions"><button id="wc-save-review">Save review</button><button id="wc-export-review">Export reviews</button></div><p id="wc-review-state" class="subtle"></p></details>`;
@@ -72,7 +72,7 @@ export function createWholeCellViewer({canvas,state:S,taxonomy,request,navigate}
   $('wc-retry').onclick=()=>{atlas.retry();failed.clear();$('wc-retry').hidden=true;request();};
   $('wc-save-review').onclick=saveReview;$('wc-export-review').onclick=exportReviews;
   $('wc-export-view').onclick=exportView;
-  if(gl)initGL();else message('Whole-cell contours require WebGL. Open the evidence workspace for measurements.');
+  if(gl)initGL();else message('Cell boundaries require WebGL.');
   const ready=fetch(new URL('manifest-v6.json?v=6',base)).then(r=>{if(!r.ok)throw Error('Whole-cell dataset is not available');return r.json();}).then(m=>{
     manifest=m;if(m.features.length!==16)throw Error('Unexpected measurement schema');
     if(m.geometry_base){const url=new URL(m.geometry_base);if(url.origin!=='https://raw.githubusercontent.com'||!/^\/YinoXu\/yinoxu\.github\.io\/[a-f0-9]{40}\/wholecell\/$/.test(url.pathname))throw Error('Geometry delivery must pin the repository commit');geometryBase=url;}
@@ -103,14 +103,18 @@ export function createWholeCellViewer({canvas,state:S,taxonomy,request,navigate}
   function evict(map,keep,budget){let bytes=[...map.values()].reduce((s,x)=>s+x.bytes,0);
     for(const [key,x] of [...map].sort((a,b)=>a[1].used-b[1].used)){if(bytes<=budget)break;if(keep.has(key))continue;dispose(x);map.delete(key);bytes-=x.bytes;}
   }
-  async function setSlide(sid){
+  function setSlide(sid){
+    slideLoad=loadSlide(sid);
+    return slideLoad;
+  }
+  async function loadSlide(sid){
     const e=++epoch;pickEpoch++;geometryVersion++;lastDrawKey=null;lastStyleKey=null;paintedOverview.clear();clearTimeout(overviewPaintTimer);overviewPaintTimer=0;overviewQueue=[];abort?.abort();abort=new AbortController();for(const job of pending.values())job.controller.abort();for(const job of overviewPending.values())job.controller.abort();pending.clear();overviewPending.clear();activeNative=activeOverview=0;
     worker?.terminate();worker=null;for(const job of nativeJobs.values())job.reject(new DOMException('Slide changed','AbortError'));nativeJobs.clear();
     shardReader.clear();posteriorCache.clear();atlas.setSlide(null);
     for(const x of cache.values())dispose(x);cache.clear();for(const x of overviewCache.values())dispose(x);overviewCache.clear();index=null;currentRegion=null;selected=null;failed.clear();neededNative.clear();neededOverview.clear();
     if(tlsGeometry)dispose(tlsGeometry);tlsGeometry=null;
-    $('tls-labels').replaceChildren();text($('wc-region-summary'),'');text($('wc-cell-info'),'Click a cell in a processed region to inspect its actual boundary and measurements.');
-    text($('wc-boundary-status'),'Loading continuous TLS boundaries…');
+    $('tls-labels').replaceChildren();text($('wc-region-summary'),'');$('wc-cell-info').replaceChildren();
+    text($('wc-boundary-status'),'Loading outlines…');
     try{await ready;const descriptor=manifest.remote_indexes?.[sid];if(descriptor&&![`${sid}/index.json`,`${sid}/index.json.gz`].includes(descriptor.file))throw Error('Unexpected full-slide index path');const response=await fetch(descriptor?new URL(descriptor.file,geometryBase):new URL(`${sid}/index.json?v=6`,base),{signal:abort.signal});if(!response.ok)throw Error('No whole-cell analysis for this slide');let m;if(descriptor){const bytes=await response.arrayBuffer();if(bytes.byteLength!==descriptor.bytes)throw Error('Full-slide index length mismatch');const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');if(digest!==descriptor.sha256)throw Error('Full-slide index integrity mismatch');const decoded=await readCompressed(new Response(bytes));if(descriptor.decoded_bytes&&decoded.byteLength!==descriptor.decoded_bytes)throw Error('Full-slide decoded index length mismatch');m=JSON.parse(new TextDecoder().decode(decoded));}else m=await response.json();if(e!==epoch)return;
       let boundaryError=null;
       try{await loadTLSBoundaries(m,manifest,base,abort.signal);}catch(error){if(error.name==='AbortError')throw error;boundaryError=error;}
@@ -121,7 +125,7 @@ export function createWholeCellViewer({canvas,state:S,taxonomy,request,navigate}
       if(m.overview_policy?.gpu_bytes>overviewBudget)throw Error('Whole-cell overview exceeds the graphics budget');index=m;updateBoundaryStatus();atlas.setSlide(m);
       if(m.whole_slide_coverage&&!colourTouched){$('wc-colour').value='0';text($('wc-scale'),'Frozen v15 calls across the complete slide. Gray indicates an unlinked instance or geometry QC failure.');}
       $('wc-region').innerHTML='<option value="">Choose a region</option>'+m.regions.map(c=>`<option value="${escape(c.id)}">${escape(c.label)}</option>`).join('');
-      message(`${fmt(m.summary.cells)} predicted cells · ${m.whole_slide_coverage?'complete whole-slide grid':'processed-region coverage'}.`);renderTLSControls();
+      message('');renderTLSControls();
       const selectedID=new URLSearchParams(location.search).get('candidate');if(selectedID&&m.regions.some(c=>c.id===selectedID))openRegion(selectedID);request();
     }catch(error){if(error.name!=='AbortError'&&e===epoch)message('Whole-cell layer: '+error.message);}
   }
@@ -201,64 +205,60 @@ export function createWholeCellViewer({canvas,state:S,taxonomy,request,navigate}
   function estimate(c){return c.render_bytes_v2||c.decoded_bytes*12;}
   function openRegion(id,move=true){
     const r=index?.regions.find(c=>c.id===id);if(!r)return;currentRegion=r;$('wc-region').value=id;
-    const m=r.metrics||{};const lines=[r.label,r.control?(r.posthoc?'Post-hoc glass-background stress audit. Raw masks are hidden by the tissue filter; enable raw background predictions to inspect them.':'Prespecified image-only control; not pathology-negative gold.'):'Previously detected candidate; pathology status unreviewed.'];
-    const count=n=>Number.isFinite(n)?fmt(n):'Unavailable';
-    if(!r.control)lines.push(`Original candidate: v15 T ${count(m.T)} · B ${count(m.B)} · ${fixed(m.area_mm2,3)} mm²`,
-      `Lymphoid fraction ${fixed(m.lymphoid_fraction_score,1)}% · B/T zoning ${fixed(m.zoning_score,1)}/100`,
-      `Usable whole-cell links ${fixed(m.quality_score,1)}% of original candidate nuclei`,
-      `Composition: ${r.composition_type||'Unscored'}`,
-      `Science stage: ${stageLabels[r.science?.stage]||'Unassigned'} · model prediction`,
-      r.science?.stable===false?'Stage changes with crop handling. Inspect before interpreting.':'Pathology stage is unverified.');
-    if($('wc-tls-boundary').value==='continuous'&&r.continuous_boundary){const q=r.continuous_boundary.audit;
-      lines.push(`Displayed envelope v2: ${fixed(q.area_mm2,3)} mm² · ${q.area_change_pct>=0?'+':''}${fixed(q.area_change_pct,1)}% vs previous refinement`,
-        `One continuous outline · ${q.previous_holes} previous internal holes filled`,
-        q.review_required?'Envelope area changed by over 10%; visual review recommended.':'Counts and stage predictions retain the original candidate boundary.');
-    }
-    if($('wc-tls-boundary').value==='refined'&&r.boundary_refinement){const q=r.boundary_refinement,c=q.composition_comparison;
-      lines.push(`Boundary comparison: refined area ${q.area_change_pct>=0?'+':''}${fixed(q.area_change_pct,1)}% · mask agreement IoU ${fixed(q.raw_refined_IoU,3)} (not accuracy)`,
-        q.review_required?'Boundary change requires visual review.':'Original candidate metrics remain the analysis baseline.');
-      if(c)lines.push(`Boundary sensitivity: nuclei ${fmt(c.raw.nuclei)}→${fmt(c.refined.nuclei)} · B ${fmt(c.raw.B)}→${fmt(c.refined.B)} · T ${fmt(c.raw.T)}→${fmt(c.refined.T)}`);
-    }
-    text($('wc-region-summary'),lines.join('\n'));
+    $('wc-region-summary').innerHTML=tlsLesson(r,taxonomy);
+    onRegion?.(r);
     const selectedEpoch=epoch;const tryNavigate=()=>{if(selectedEpoch!==epoch)return;if(S.meta){if(move)navigate(S.slide,regionBounds(r));}else setTimeout(tryNavigate,50);};tryNavigate();restoreReview();
     const url=new URL(location.href);url.searchParams.set('candidate',id);history.replaceState(null,'',url);
+    request();
+  }
+  function clearRegion(){
+    if(!currentRegion)return;
+    currentRegion=null;$('wc-region').value='';$('wc-region-summary').replaceChildren();
+    const url=new URL(location.href);url.searchParams.delete('candidate');history.replaceState(null,'',url);
   }
   const compNames=['B-rich','T-rich','B/T segregated','B/T mixed','B/T intermediate','Low lymphoid / discordant','Unscored'];
   const compColors=['#7763c4','#2f9b9e','#d09838','#c35d93','#587da3','#8a979e','#a9afb5'];
   const stageLabels={E:'E · Early TLS',P:'P · Primary follicle-like TLS',S:'S · Secondary follicle-like TLS',Unassigned:'Unassigned'};
-  const stageNames=['E','P','S','Unassigned'],stageColors=['#ce9237','#529ab9','#a061b6','#8a979e'];
+  const stageNames=['E','P','S','Unassigned'],stageColors=['#ebaa36','#63b9e5','#c382e3','#a1a1a8'];
+  const yellowColors=stageNames.map(()=> '#fbef54');
   let tlsGeometry=null;
   function updateBoundaryStatus(){
-    const mode=$('wc-tls-boundary').value;
-    text($('wc-boundary-status'),boundaryLoadError?'Continuous boundaries could not load; showing a historical boundary. Reload to retry.':mode==='continuous'?`${index?.regions.filter(r=>!r.control).length||0} continuous boundaries · no internal holes`:mode==='refined'?'Previous refinement · internal holes retained for comparison':'Original density boundary · historical analysis baseline');
+    text($('wc-boundary-status'),boundaryLoadError?'Continuous outlines unavailable. Showing the previous refinement.':'');
   }
   function regionRings(r){return tlsRings(r,$('wc-tls-boundary').value);}
   function regionBounds(r){return tlsBounds(r,$('wc-tls-boundary').value);}
-  function tlsClass(r){return $('wc-tls-colour').value==='stage'?(r.science?.stage||'Unassigned'):(r.composition_type||'Unscored');}
+  function tlsStyle(){
+    const mode=$('wc-tls-colour').value;
+    return {stage:mode!=='composition',names:mode==='composition'?compNames:stageNames,
+      colors:mode==='uniform'?yellowColors:mode==='stage'?stageColors:compColors};
+  }
+  function tlsClass(r){
+    return $('wc-tls-colour').value==='composition'?(r.composition_type||'Unscored'):(r.science?.stage||'Unassigned');
+  }
   function renderTLSControls(){
-    if(!index)return;const stage=$('wc-tls-colour').value==='stage',names=stage?stageNames:compNames,colors=stage?stageColors:compColors;
+    if(!index)return;const {stage,names,colors}=tlsStyle();
     const candidates=index.regions.filter(r=>!r.control),count=Object.fromEntries(names.map(n=>[n,candidates.filter(r=>tlsClass(r)===n).length]));
-    $('wc-tls-filter').innerHTML='<option value="all">All candidate types</option>'+names.map(n=>`<option value="${escape(n)}">${escape(n)} · ${count[n]}</option>`).join('');
-    text($('wc-tls-counts'),`${candidates.length} candidate regions · ${fixed(index.summary.candidate_area_mm2,2)} mm² original area · ${fixed(index.summary.candidate_density,2)} candidates / mm² tissue`);
+    $('wc-tls-filter').innerHTML='<option value="all">All TLS candidates</option>'+names.map(n=>`<option value="${escape(n)}">${escape(stage?stageLabels[n]:n)} · ${count[n]}</option>`).join('');
+    text($('wc-tls-counts'),`${candidates.length} TLS candidates`);
     $('wc-tls-legend').innerHTML=names.filter(n=>count[n]).map(n=>`<div class="wc-legend"><i style="background:${colors[names.indexOf(n)]}"></i>${escape(stage?stageLabels[n]:n)} <b>${count[n]}</b></div>`).join('');
   }
   function drawTLS(b,withCells=false){
     if(!tlsRenderer)return;
-    const stage=$('wc-tls-colour').value==='stage',names=stage?stageNames:compNames,colors=stage?stageColors:compColors,filter=$('wc-tls-filter').value;
+    const {stage,names,colors}=tlsStyle(),filter=$('wc-tls-filter').value;
     const selected=index.regions.filter(r=>!r.control&&(filter==='all'||tlsClass(r)===filter));
     if(!tlsGeometry){const rings=[];
       for(const r of selected)for(const xy of regionRings(r))rings.push({xy,kind:0,leaf:Math.max(0,names.indexOf(tlsClass(r))),dash:stage&&r.science?.stable===false});
       tlsGeometry=tlsRenderer.upload(ringsGeometry(rings),{discardCPU:true});tlsGeometry.isTLS=true;
     }
     const o={palette:palette(colors),enabled:new Float32Array(47).fill(1),mode:0,parts:[1,1],width:+$('wc-tls-width').value,alpha:1,failed:true,unknown:true};
-    tlsRenderer.stroke(tlsGeometry,o);tlsRenderer.present({...o,halo:true});
+    tlsRenderer.stroke(tlsGeometry,o);tlsRenderer.present({...o,halo:true,haloColor:[.24,.16,.28]});
     const visible=selected.filter(r=>intersects(regionBounds(r),b));
     const annotated=visible.sort((a,z)=>(z.id===currentRegion?.id)-(a.id===currentRegion?.id)||(z.metrics?.area_mm2||0)-(a.metrics?.area_mm2||0)),boxes=[];
-    for(const r of annotated){if(boxes.length>=8)break;const label=`${r.slide||S.slide} C${String(r.candidate_id).padStart(3,'0')} · ${tlsClass(r)}`;
+    for(const r of annotated){if(boxes.length>=8)break;const label=`C${String(r.candidate_id).padStart(3,'0')} · ${tlsClass(r)}`;
       const bounds=regionBounds(r),w=Math.min(S.w-20,label.length*5.6+12),h=20,x=Math.max(w/2+5,Math.min(S.w-w/2-5,((bounds[0]+bounds[2])/2-S.cx)*S.scale+S.w/2)),y=Math.max(60,Math.min(S.h-25,((bounds[1]+bounds[3])/2-S.cy)*S.scale+S.h/2));
       const box=[x-w/2,y-h/2,x+w/2,y+h/2];if(boxes.some(b=>intersects(b,[box[0]-5,box[1]-5,box[2]+5,box[3]+5])))continue;
       const span=document.createElement('span');span.textContent=label;span.style.left=`${x}px`;span.style.top=`${y}px`;$('tls-labels').append(span);boxes.push(box);}
-    if(!withCells)message(`${visible.length} candidates intersect this view · ${selected.length}/${index.summary.candidates} selected on ${S.slide}. Click a contour to inspect composition and stage evidence.`);
+
     if(!withCells)canvas.dataset.renderer='WebGL TLS contours';canvas.dataset.tlsVisible=visible.length;canvas.dataset.tlsSelected=selected.length;
   }
   function insideRing(x,y,ring){let inside=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){
@@ -269,26 +269,28 @@ export function createWholeCellViewer({canvas,state:S,taxonomy,request,navigate}
     if(r)openRegion(r.id);return r||null;
   }
   function clearSelection(){pickEpoch++;selected=null;request();}
-  function pick(x,y,{nuclear=false,chunk:selectionChunk=null}={}){
-    if(!index||!S.selected.size||S.clean||S.held)return null;let best=null,minimum=Infinity;
+  function pick(x,y,{nuclear=false,point=null,cellId=null,chunk:selectionChunk=null}={}){
+    if(!index||(!cellId&&!S.selected.size)||S.clean||S.held)return null;let best=null,minimum=Infinity;
     for(const chunk of (selectionChunk?[selectionChunk]:cache.values())){
       if(x<chunk.descriptor.bounds[0]-50||x>chunk.descriptor.bounds[2]+50||y<chunk.descriptor.bounds[1]-50||y>chunk.descriptor.bounds[3]+50)continue;
       for(let i=0;i<chunk.n;i++){
-        const r=chunk.record(i),li=nuclear||+$('wc-colour').value===1?r.cellstp:r.leaf;
-        if((li<47&&!S.selected.has(li))||(li>46&&S.selected.size<47)||(!$('wc-failed').checked&&!(r.flags&1))||((r.flags&64)&&!$('wc-background').checked))continue;
+        const r=chunk.record(i),li=point?r.leaf:nuclear||+$('wc-colour').value===1?r.cellstp:r.leaf;
+        if(cellId&&String(r.id)!==cellId)continue;
+        if(point&&(r.x!==point.x||r.y!==point.y||r.leaf!==point.leaf||r.row<0||r.nuclei!==1||(r.flags&24)))continue;
+        if(!cellId&&((li<47&&!S.selected.has(li))||(li>46&&S.selected.size<47)||(!$('wc-failed').checked&&!(r.flags&1))||((r.flags&64)&&!$('wc-background').checked)))continue;
         const distance=Math.hypot((r.x-x)*S.meta.mpp[0],(r.y-y)*S.meta.mpp[1]);if(distance>35||distance>=minimum)continue;
         const rings=cellRings(chunk,i),kind=nuclear?1:0,contained=rings.filter(p=>p.kind===kind||p.kind===kind+2).reduce((hit,p)=>hit!==insideCellRing(x,y,p.xy),false);
-        if(!contained)continue;minimum=distance;best={...r,chunk:chunk.key,chunkIndex:i,rings};
+        if(!contained&&!point)continue;minimum=distance;best={...r,chunk:chunk.key,chunkIndex:i,rings};
       }
     }
-    if(!best)return null;selected=best;renderCell(best);request();return best;
+    if(!best)return null;selected=best;renderCell(best,!point);request();return best;
   }
   async function selectAt(x,y,options={}){
     const id=++pickEpoch,e=epoch;if(!index)return null;
     let result=pick(x,y,options);if(result)return result;
     const candidates=index.chunks.filter(c=>c.cells&&(()=>{const b=geometryBounds(c);return x>=b[0]&&x<=b[2]&&y>=b[1]&&y<=b[3];})());
     for(const c of candidates){const chunk=await load(c,e,'native',true);if(id!==pickEpoch||e!==epoch)return null;if(chunk&&(result=pick(x,y,{...options,chunk})))return result;}
-    if(id===pickEpoch){selected=null;text($('wc-cell-info'),'No predicted whole-cell boundary contains this position in the processed regions. The source nucleus marker is shown instead.');request();}return null;
+    if(id===pickEpoch){selected=null;request();}return null;
   }
   function drawSelection(contexts){
     if(!selected||S.clean||S.held||!S.layers.has('types')&&!S.layers.has('wholecell'))return false;
@@ -298,15 +300,27 @@ export function createWholeCellViewer({canvas,state:S,taxonomy,request,navigate}
       context.closePath();context.lineJoin='round';context.strokeStyle='#fff';context.lineWidth=5;context.stroke();context.strokeStyle='#087b91';context.lineWidth=2.5;context.stroke();
     }return true;
   }
-  function renderCell(r){
-    const li=r.leaf<47?taxonomy.labels[taxonomy.leaves[r.leaf]]:'Unlinked / unavailable';
-    const old=r.cellstp<47?taxonomy.labels[taxonomy.leaves[r.cellstp]]:'Unlinked';const good=!!(r.flags&1);
-    const values=manifest.features.map((key,i)=>({key,value:r.features[i]})).filter(x=>x.key in labels),stats=index.class_stats?.[taxonomy.leaves[r.leaf]];
-    $('wc-cell-info').innerHTML=`<div class="cell-name">${escape(li)}</div><div class="cell-meta">NuClass v15 · ${Number.isFinite(r.p[0])?fixed(r.p[0]*100,1)+'% posterior':'no linked posterior'} · v6 geometry<br>Previous whole-slide type: ${escape(old)}<br>${good?'Complete single-nucleus geometry':'QC failure: inspect gray contour'} · ${r.nuclei} associated nuclei<br>Native identity link: ${r.row>=0?'unique nuclear match':'unmatched'}</div>
-      <table class="wc-feature-table"><thead><tr><th>Measurement</th><th>This cell</th><th title="Median among cells called the same type by v15 on this slide">Type median</th></tr></thead><tbody>${values.map(v=>`<tr><th>${escape(labels[v.key])}</th><td>${fixed(v.value,v.key==='NC_ratio'?3:2)}${v.key.endsWith('_um2')?' µm²':v.key.endsWith('_um')?' µm':''}</td><td>${fixed(stats?.features[v.key]?.median,v.key==='NC_ratio'?3:2)}</td></tr>`).join('')}</tbody></table>
-      <p class="subtle">Measured morphology describes this prediction. See the decision audit for how well morphology explains frozen v15 scores; these measurements alone do not prove model dependence or true identity.</p>
-      <button id="wc-export-cell">Export cell measurements</button><details><summary>Native v15 · 47 posteriors</summary><div id="wc-posteriors">Loading…</div></details>`;
-    loadPosterior(r);
+  function renderCell(r,showScores){
+    const li=r.leaf<47?taxonomy.labels[taxonomy.leaves[r.leaf]]:'Unlinked';
+    const old=r.cellstp<47?taxonomy.labels[taxonomy.leaves[r.cellstp]]:'Unlinked';
+    const good=!!(r.flags&1);
+    const values=manifest.features.map((key,i)=>({key,value:r.features[i]})).filter(x=>x.key in labels);
+    const stats=index.class_stats?.[taxonomy.leaves[r.leaf]];
+    const readout=({key,value})=>Number.isFinite(value)?fixed(value,key==='NC_ratio'?3:2)+(key.endsWith('_um2')?' µm²':key.endsWith('_um')?' µm':''):'Unavailable';
+    const highlights=['cell_area_um2','nuc_area_um2','cell_circularity','NC_ratio']
+      .map(key=>values.find(feature=>feature.key===key)).filter(Boolean);
+    const cards=highlights.map(feature=>`<div><dt>${labels[feature.key]}</dt><dd>${readout(feature)}</dd></div>`).join('');
+    const rows=values.map(feature=>`<tr><th scope="row">${labels[feature.key]}</th><td>${readout(feature)}</td><td>${readout({key:feature.key,value:stats?.features[feature.key]?.median})}</td></tr>`).join('');
+    $('wc-cell-info').innerHTML=`<div class="measurements"><h4>Measured morphology</h4>
+      ${good?'':'<p class="subtle">This boundary was flagged during geometry checks.</p>'}
+      <dl class="measurement-grid">${cards}</dl>
+      <details class="panel-disclosure"><summary>All measurements</summary>
+        <table class="wc-feature-table"><thead><tr><th scope="col">Measurement</th><th scope="col">Cell</th><th scope="col" title="Median for the predicted type on this slide">Type median</th></tr></thead><tbody>${rows}</tbody></table>
+        <button id="wc-export-cell">Export measurements</button>
+      </details>
+      ${showScores&&r.row>=0?'<details class="panel-disclosure" id="wc-score-detail"><summary>Model scores</summary><div id="wc-posteriors">Loading…</div></details>':''}</div>`;
+    const scores=$('wc-score-detail');
+    if(scores)scores.addEventListener('toggle',()=>{if(scores.open)loadPosterior(r);},{once:true});
     $('wc-export-cell').onclick=()=>{
       const v={slide:S.slide,id:r.id,source_row:r.row,x:r.x,y:r.y,model:'NuClass v15 step59712',segmentation:'v6 EMA1000',geometry_QC:good,
         predicted_type:li,original_cellstp_type:old,...Object.fromEntries(manifest.features.map((k,i)=>[k,Number.isFinite(r.features[i])?r.features[i]:null]))};
@@ -319,9 +333,9 @@ export function createWholeCellViewer({canvas,state:S,taxonomy,request,navigate}
       let data=posteriorCache.get(key);
       if(!data){const descriptor=index.chunks.find(c=>c.key===r.chunk);const b=await shardReader.read(sid,descriptor,'posterior',abort.signal);
         const count=new DataView(b).getUint32(0,true);if(b.byteLength!==4+count*47*2)throw Error('Invalid v15 posterior shard');data=new Uint16Array(b,4);posteriorCache.set(key,data);if(posteriorCache.size>4)posteriorCache.delete(posteriorCache.keys().next().value);}
-      if(e!==epoch||selected?.id!==r.id)return;const values=Array.from(data.subarray(r.chunkIndex*47,(r.chunkIndex+1)*47),p=>p/65535);
+      if(e!==epoch||selected?.id!==r.id||!$('wc-posteriors'))return;const values=Array.from(data.subarray(r.chunkIndex*47,(r.chunkIndex+1)*47),p=>p/65535);
       if(values.every(x=>x===0)){text($('wc-posteriors'),'No linked v15 posterior.');return;}
-      $('wc-posteriors').innerHTML='<p class="subtle">Native v15 scores rounded to1/65535; not accuracy and not renormalised.</p>'+taxonomy.leaves.map((n,i)=>({n,p:values[i]})).sort((a,b)=>b.p-a.p).map(({n,p})=>`<div class="prob-row"><span>${escape(taxonomy.labels[n]||n)}</span><span>${fixed(p*100,2)}%</span></div>`).join('');
+      $('wc-posteriors').innerHTML=''+taxonomy.leaves.map((n,i)=>({n,p:values[i]})).sort((a,b)=>b.p-a.p).map(({n,p})=>`<div class="prob-row"><span>${escape(taxonomy.labels[n]||n)}</span><span>${fixed(p*100,2)}%</span></div>`).join('');
     }catch(error){if(error.name!=='AbortError'&&e===epoch&&selected?.id===r.id)text($('wc-posteriors'),'Native posterior could not load. Select the cell again to retry.');}
   }
   function exportView(){
@@ -357,5 +371,5 @@ export function createWholeCellViewer({canvas,state:S,taxonomy,request,navigate}
   tlsCanvas.addEventListener('webglcontextrestored',()=>{tlsRenderer=createContourRenderer(tlsGL,S);tlsGeometry=null;lastDrawKey=null;request();});
   canvas.addEventListener('webglcontextrestored',()=>{initGL();cache.clear();overviewCache.clear();tlsGeometry=null;lastDrawKey=null;request();});
   function readback(){const b=[S.cx-S.w/S.scale/2,S.cy-S.h/S.scale/2,S.cx+S.w/S.scale/2,S.cy+S.h/S.scale/2],start=performance.now();draw(b,true);const pixels=new Uint8Array(canvas.width*canvas.height*4);gl.readPixels(0,0,canvas.width,canvas.height,gl.RGBA,gl.UNSIGNED_BYTE,pixels);let coloured=0;for(let i=3;i<pixels.length;i+=4)if(pixels[i])coloured++;return {coloured_pixels:coloured,width:canvas.width,height:canvas.height,draw_readback_ms:performance.now()-start,...canvas.dataset};}
-  return {setSlide,draw,pick,selectAt,clearSelection,drawSelection,pickRegion,openRegion,readback,get state(){return {slide:S.slide,loaded:!!index,cache:cache.size,bytes:[...cache.values()].reduce((s,x)=>s+x.bytes,0),atlas:atlas.state,overviewBytes:[...overviewCache.values()].reduce((s,x)=>s+x.bytes,0),overviewLoaded:overviewCache.size,compressed:shardReader.state,regions:index?.regions.length||0,epoch,selected};},get manifest(){return manifest;},get index(){return index;},get cache(){return cache;}};
+  return {setSlide,whenSlideLoaded:()=>slideLoad.then(()=>!!index),draw,pick,selectAt,clearSelection,drawSelection,pickRegion,openRegion,clearRegion,readback,get state(){return {slide:S.slide,loaded:!!index,cache:cache.size,bytes:[...cache.values()].reduce((s,x)=>s+x.bytes,0),atlas:atlas.state,overviewBytes:[...overviewCache.values()].reduce((s,x)=>s+x.bytes,0),overviewLoaded:overviewCache.size,compressed:shardReader.state,regions:index?.regions.length||0,epoch,selected};},get manifest(){return manifest;},get index(){return index;},get cache(){return cache;}};
 }

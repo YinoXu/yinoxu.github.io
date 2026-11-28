@@ -4,6 +4,12 @@ Embedded at `cell-tree/Nuclass_visual.html`; `index.html` is the full-window rev
 
 The default is S07, fine resolution, every one of the 47 leaf classes selected, and the confidence threshold set to 0.00 (no cutoff). The slider covers 0.00–0.95 in 0.05 steps. Increasing it rolls labels below the threshold up to an ancestor based on the summed model probability for each branch. Cells stay visible. S03 is the only other sample. The original combined label **Carcinoma / generic epithelium** is included; it is not a malignancy-only annotation. The interface uses NuClass branding, and `data/manifest-v15.json` identifies the default NuClass v15 checkpoint (step 59712). `data/manifest.json` and the original point files retain historical CellSTP provenance.
 
+## Teaching features
+
+The inspector pairs the model’s selected cell or region with general histology notes. Cell guides cover all 47 predicted types, with parent categories read directly from the frozen taxonomy. Multi-select broad groups and lineages apply to the existing per-type filters.
+
+The guided cell examples use saved single-nucleus masks with one exterior and no holes. Guided TLS examples use saved crop-stable E/P/S calls. Bright yellow is the default presentation for the audited continuous TLS outline. The contour options compare saved versions and the teaching cards use the original-region composition counts and the separately sourced stage predictions.
+
 ## Delivery and interaction
 
 - The first image is a small whole-slide preview; an all-cell raster appears while the compact coordinates load.
@@ -48,4 +54,4 @@ python3 -m http.server 8765 --bind 127.0.0.1
 
 Open `http://localhost:8765/cell-tree/Nuclass_visual.html`. The builder verifies original leaf argmax and complete counts before writing output. The validator checks all coordinates, all posterior shards and every tile path. Existing tiles are reused; remove generated tiles before changing compression settings. `data/build-receipt.json` records output size and source-cell totals. Keep the entire published site below the GitHub Pages size limit; these assets are about 904 MB.
 
-Manual browser checks: both slides at whole slide, 2 mm, 1 mm, 500 μm and native scale; posterior slider at 0, 0.75 and 0.95 across fine/lineage/broad; epithelial/immune/individual filters; cell selection and 47 probabilities; rapid sample switching; split/fullscreen; phone width; exports; error/retry behavior. Add `?debug=1` to the reviewer URL to expose CPU draw time, cell count, renderer and tile-cache size as data attributes on `#reviewer` (CPU time is not an FPS measurement).
+Manual browser checks: both slides at whole slide, 2 mm, 1 mm, 500 μm and native scale; posterior slider at 0, 0.75 and 0.95 across fine/lineage/broad; combinations of broad, lineage and individual filters; cell selection and 47 probabilities; rapid sample switching; split/fullscreen; phone width; exports; error/retry behavior. Add `?debug=1` to the reviewer URL to expose CPU draw time, cell count, renderer and tile-cache size as data attributes on `#reviewer` (CPU time is not an FPS measurement).

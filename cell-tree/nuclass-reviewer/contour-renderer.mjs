@@ -21,6 +21,7 @@ export function createContourRenderer(gl,state){
   const composite=program(`attribute vec2 a_xy;varying highp vec2 v_uv;void main(){gl_Position=vec4(a_xy,0.,1.);v_uv=a_xy*.5+.5;}`,
     `precision highp float;varying highp vec2 v_uv;uniform sampler2D u_lines,u_fills;uniform vec2 u_pixel;
      uniform float u_radius,u_halo,u_halo_radius;
+     uniform vec3 u_halo_color;
      vec4 expand(float radius){vec4 c=texture2D(u_lines,v_uv);
        for(int ring=1;ring<=3;ring++){float r=radius*float(ring)/3.;
          for(int direction=0;direction<8;direction++){float angle=float(direction)*.7853981634;
@@ -28,9 +29,9 @@ export function createContourRenderer(gl,state){
        return c;
      }
      void main(){vec4 f=texture2D(u_fills,v_uv),s=expand(u_radius);
-       if(u_halo>.5){float h=expand(u_halo_radius).a;vec4 white=vec4(vec3(h),h);f=white+f*(1.-white.a);}
+       if(u_halo>.5){float h=expand(u_halo_radius).a;vec4 halo=vec4(u_halo_color*h,h);f=halo+f*(1.-halo.a);}
        vec4 outColor=s+f*(1.-s.a);gl_FragColor=outColor.a>.0001?vec4(outColor.rgb/outColor.a,outColor.a):vec4(0.);
-     }`,['xy'],['lines','fills','pixel','radius','halo','halo_radius']);
+     }`,['xy'],['lines','fills','pixel','radius','halo','halo_radius','halo_color']);
   const quad=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,quad);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
   const allAttributes=new Set([...Object.values(geometry.a),...Object.values(composite.a)]);let size='',targets=null;
   const blend=()=>{gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);};blend();
@@ -58,6 +59,7 @@ export function createContourRenderer(gl,state){
   function present(o){ensure();reset();gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight);gl.disable(gl.BLEND);gl.useProgram(composite.p);
     for(const [unit,key] of ['lines','fills'].entries()){gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,targets[key].texture);gl.uniform1i(composite.u[key],unit);}
     gl.uniform2f(composite.u.pixel,1/gl.drawingBufferWidth,1/gl.drawingBufferHeight);const radius=Math.max(0,((o.width||2)*state.dpr-1)/2);gl.uniform1f(composite.u.radius,radius);gl.uniform1f(composite.u.halo,o.halo?1:0);gl.uniform1f(composite.u.halo_radius,radius+state.dpr);
+    gl.uniform3fv(composite.u.halo_color,o.haloColor||[1,1,1]);
     gl.bindBuffer(gl.ARRAY_BUFFER,quad);attribute(composite.a.xy,2,gl.FLOAT,false,0,0);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);blend();
   }
   return {upload,dispose,clear,present,filled(g,o){if(o.fillParts?.some(Boolean))draw(g,o,'fills');},stroke(g,o,override=0){if(!override)draw(g,o,'lines');}};
