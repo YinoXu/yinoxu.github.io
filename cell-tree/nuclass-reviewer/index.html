@@ -7,69 +7,71 @@
   <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="reviewer.css?v=4">
   <link rel="stylesheet" href="wholecell.css?v=3">
-  <link rel="stylesheet" href="academy-reviewer.css?v=1">
-  <script type="module" src="reviewer.js?v=9"></script>
+  <link rel="stylesheet" href="academy-reviewer.css?v=2">
+  <script type="module" src="reviewer.js?v=10"></script>
 </head>
 <body>
 <main id="reviewer" aria-label="NuClass slide explorer">
   <div class="toolbar">
     <div class="sample-controls">
-      <label for="sample"><span>Sample</span><select id="sample"><option value="S07">S07 · TCGA-L9-A444</option><option value="S03">S03 · TCGA-75-6212</option></select></label>
-      <label for="field"><span>Jump to</span><select id="field"><option value="whole">Whole slide</option></select></label>
+      <label for="sample"><span>Sample</span><select id="sample" aria-label="Sample"><option value="S07">S07 · TCGA-L9-A444</option><option value="S03">S03 · TCGA-75-6212</option></select></label>
     </div>
-    <div class="zoom-controls" aria-label="View controls">
-      <button id="fit">Fit</button><button data-fov="2000">2 mm</button><button data-fov="1000">1 mm</button><button data-fov="500">500 μm</button><button id="native">1:1</button><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button><button id="split" aria-pressed="true" class="active">Split</button><button id="fullscreen">Fullscreen</button>
+    <div class="view-controls" role="group" aria-label="View controls">
+      <button id="split" aria-pressed="true" aria-controls="panes">Split view</button><button id="fullscreen">Fullscreen</button>
     </div>
   </div>
   <div class="mobile-controls">
     <button id="toggle-types" aria-expanded="false" aria-controls="types-panel">Layers &amp; filters</button>
-    <span id="mobile-sample">S07</span>
-    <button id="toggle-settings" aria-expanded="false" aria-controls="settings-panel">Inspector</button>
+    <button id="show-inspector" aria-controls="settings-panel">Inspector</button>
   </div>
   <div class="workspace">
     <aside class="left-panel" id="types-panel" aria-label="Layers and filters">
-      <h2>Layers</h2>
-      <div class="wc-modes" role="group" aria-label="Layers">
-        <button data-analysis-mode="types" class="active" aria-pressed="true"><span class="layer-icon type-icon" aria-hidden="true"></span>Cell types</button>
-        <button data-analysis-mode="wholecell" aria-pressed="false"><span class="layer-icon cell-icon" aria-hidden="true"></span>Cell boundaries</button>
-        <button data-analysis-mode="tls" aria-pressed="false"><span class="layer-icon tls-icon" aria-hidden="true"></span>TLS regions</button>
-      </div>
-      <label class="inspect-target" id="inspect-target-control" hidden>Click selects <select id="inspect-target"><option value="cell">Cells</option><option value="tls">TLS regions</option></select></label>
-      <div id="type-resolution-controls" class="panel-section">
-        <h2><label for="resolution">Label detail</label></h2>
-        <select id="resolution"><option value="fine">Fine · 47 cell types</option><option value="lineage">Lineage · 15 groups</option><option value="broad">Broad · 5 groups</option></select>
-        <div class="support-control">
-          <label for="support">Confidence threshold <output id="support-value" for="support">0.00</output></label>
-          <input id="support" type="range" min="0" max="0.95" step="0.05" value="0" aria-label="Confidence threshold" aria-describedby="support-help" disabled>
-          <p id="support-help" class="field-hint">Higher values show broader labels.</p>
-          <div id="support-status" role="status" aria-live="polite"></div><button id="retry-support" hidden>Retry</button>
+      <div class="left-scroll">
+        <h2>Layers</h2>
+        <div class="wc-modes" role="group" aria-label="Layers">
+          <button data-analysis-mode="types" class="active" aria-pressed="true"><span class="layer-icon type-icon" aria-hidden="true"></span>Cell types</button>
+          <button data-analysis-mode="wholecell" aria-pressed="false"><span class="layer-icon cell-icon" aria-hidden="true"></span>Cell boundaries</button>
+          <button data-analysis-mode="tls" aria-pressed="false"><span class="layer-icon tls-icon" aria-hidden="true"></span>TLS regions</button>
+        </div>
+        <div id="tls-stage-key" hidden><div id="tls-stage-colors" class="tls-stage-colors" role="group" aria-label="TLS stage colours"></div></div>
+        <label class="inspect-target" id="inspect-target-control" hidden>Click selects <select id="inspect-target"><option value="cell">Cells</option><option value="tls">TLS regions</option></select></label>
+        <div id="type-resolution-controls" class="panel-section">
+          <h2><label for="resolution">Label detail</label></h2>
+          <select id="resolution"><option value="fine">Fine · 47 cell types</option><option value="lineage">Lineage · 15 groups</option><option value="broad">Broad · 5 groups</option></select>
+          <div class="support-control">
+            <label for="support">Confidence threshold <output id="support-value" for="support">0.00</output></label>
+            <input id="support" type="range" min="0" max="0.95" step="0.05" value="0" aria-label="Confidence threshold" aria-describedby="support-help" disabled>
+            <p id="support-help" class="field-hint">Higher values show broader labels.</p>
+            <div id="support-status" role="status" aria-live="polite"></div><button id="retry-support" hidden>Retry</button>
+          </div>
+        </div>
+        <div id="celltype-filter-controls" class="panel-section">
+          <h2>Cell type filters <span id="selected-count">47 / 47</span></h2>
+          <div class="presets" aria-label="Select cell types"><button data-preset="all" class="active" aria-pressed="true">All 47</button><button data-preset="none" aria-pressed="false">Clear</button></div>
+          <details open class="filter-groups"><summary>Broad groups</summary><div id="broad-filters" class="group-filters" role="group" aria-label="Broad cell type groups"></div></details>
+          <details class="filter-groups"><summary>Lineages</summary><div id="lineage-filters" class="group-filters" role="group" aria-label="Cell lineages"></div></details>
+          <details class="filter-groups individual-filters">
+            <summary>Individual cell types</summary>
+            <input id="search" type="search" placeholder="Find a cell type" aria-label="Find a cell type">
+            <div class="filter-caption">Predicted type <span>Slide count</span></div>
+            <div id="filters"></div>
+          </details>
         </div>
       </div>
-      <div id="celltype-filter-controls" class="panel-section">
-        <h2>Cell type filters <span id="selected-count">47 / 47</span></h2>
-        <div class="presets" aria-label="Select cell types"><button data-preset="all" class="active" aria-pressed="true">All 47</button><button data-preset="none" aria-pressed="false">Clear</button></div>
-        <details open class="filter-groups"><summary>Broad groups</summary><div id="broad-filters" class="group-filters" role="group" aria-label="Broad cell type groups"></div></details>
-        <details class="filter-groups"><summary>Lineages</summary><div id="lineage-filters" class="group-filters" role="group" aria-label="Cell lineages"></div></details>
-        <details class="filter-groups individual-filters">
-          <summary>Individual cell types</summary>
-          <input id="search" type="search" placeholder="Find a cell type" aria-label="Find a cell type">
-          <div class="filter-caption">Predicted type <span>Slide count</span></div>
-          <div id="filters"></div>
-        </details>
-      </div>
-      <details class="panel-disclosure" id="navigator-panel">
-        <summary>Slide navigator</summary>
-        <canvas id="minimap" width="400" height="260" tabindex="0" aria-label="Whole-slide navigator. Click to move the viewport."></canvas>
-      </details>
+      <section id="navigator-panel" aria-labelledby="navigator-heading">
+        <h2 id="navigator-heading">Slide navigator</h2>
+        <canvas id="minimap" width="400" height="260" tabindex="0" aria-label="Whole-slide navigator. Click to move the view. Press Home to fit the whole slide." title="Click to navigate. Double-click to fit the whole slide."></canvas>
+      </section>
     </aside>
     <section class="stage" aria-label="Linked tissue views">
       <div class="panes" id="panes">
-        <div class="pane" id="original-pane"><span class="badge">Original H&amp;E</span><canvas id="original" tabindex="0" aria-label="Original H&amp;E. Drag to pan or scroll to zoom."></canvas></div>
+        <div class="pane" id="original-pane"><span class="badge">Original H&amp;E</span><canvas id="original" tabindex="0" aria-label="Original H&amp;E. Drag to pan, scroll to zoom, or press Home to fit the whole slide."></canvas></div>
         <div class="pane" id="overlay-pane"><span class="badge" id="overlay-badge">Cell types</span><canvas id="tissue" tabindex="0" aria-label="NuClass overlay. Click a feature to inspect it, or press Enter to inspect the center."></canvas><canvas id="cells" aria-hidden="true"></canvas><canvas id="wholecells" aria-hidden="true"></canvas><canvas id="tlscells" aria-hidden="true"></canvas><canvas id="selection" aria-hidden="true"></canvas><div id="tls-labels" aria-hidden="true"></div><div class="scale"><span id="scale-label"></span><i id="scale-line"></i></div></div>
+        <div id="compare-divider" class="compare-divider" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Comparison pane width" aria-controls="original-pane" aria-valuemin="18" aria-valuemax="82" aria-valuenow="50" aria-valuetext="Original view 50%" title="Drag to resize the linked views"></div>
       </div>
       <div class="stage-footer"><span id="status" role="status" aria-live="polite">Loading S07…</span><button id="retry" hidden>Retry</button><span id="view-size"></span></div>
     </section>
-    <aside class="right-panel" id="settings-panel" aria-label="Tissue inspector">
+    <aside class="right-panel" id="settings-panel" tabindex="-1" aria-labelledby="inspector-title">
       <h2 id="inspector-title">Inspector</h2>
       <div id="inspect-empty" class="inspect-empty">
         <span class="inspect-icon" aria-hidden="true"></span>
@@ -85,6 +87,10 @@
         </details>
       </section>
       <section id="tls-selected-panel" class="inspect-result" aria-label="Selected TLS region" hidden><div id="wc-region-summary" aria-live="polite"></div></section>
+      <details class="panel-disclosure" id="guided-examples" hidden>
+        <summary>Guided examples</summary>
+        <div id="example-list" class="example-list"></div>
+      </details>
       <details class="panel-disclosure" id="cell-guide">
         <summary>Browse the cell guide</summary>
         <label class="sr-only" for="guide-type">Cell type to learn about</label><select id="guide-type"><option value="">Choose a cell type</option></select>

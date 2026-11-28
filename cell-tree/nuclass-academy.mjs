@@ -8,3 +8,18 @@ for (const reference of document.querySelectorAll('.references details')) {
     if (!frame.hasAttribute('src')) frame.src = frame.dataset.src;
   });
 }
+
+const reviewer = document.querySelector('.reviewer-frame');
+window.addEventListener('message', ({origin, source, data}) => {
+  if (origin !== location.origin || source !== reviewer.contentWindow) return;
+  if (data?.type === 'NUCLASS_REVIEWER_HEIGHT') {
+    if (Number.isFinite(data.height) && data.height > 0) {
+      reviewer.style.setProperty('--reviewer-height', `${data.height + 2}px`);
+    } else {
+      reviewer.style.removeProperty('--reviewer-height');
+    }
+  } else if (data?.type === 'NUCLASS_SCROLL_TO_INSPECTOR' && Number.isFinite(data.top)) {
+    const top = reviewer.getBoundingClientRect().top + reviewer.clientTop + window.scrollY + data.top;
+    window.scrollTo({top});
+  }
+});

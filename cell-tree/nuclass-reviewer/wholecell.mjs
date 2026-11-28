@@ -28,7 +28,7 @@ export function createWholeCellViewer({canvas,state:S,taxonomy,request,navigate,
   const controls=$('wholecell-controls');
   controls.innerHTML=`<h2 id="wc-heading">Overlay settings</h2>
     <details id="wc-tls-settings"><summary>TLS settings</summary>
-    <label class="wc-label" for="wc-tls-colour">Contour colour</label><select id="wc-tls-colour"><option value="uniform">Bright yellow</option><option value="stage">By E/P/S stage</option><option value="composition">By cell composition</option></select>
+    <label class="wc-label" for="wc-tls-colour">Contour colour</label><select id="wc-tls-colour"><option value="stage">By E/P/S stage</option><option value="composition">By cell composition</option></select>
     <label class="wc-label" for="wc-tls-filter">Filter TLS</label><select id="wc-tls-filter"><option value="all">All TLS candidates</option></select>
     <label class="wc-label" for="wc-tls-boundary">TLS boundary</label><select id="wc-tls-boundary"><option value="continuous">Continuous outline</option><option value="refined">Previous H&E refinement</option><option value="raw">Original density mask</option></select>
     <p id="wc-boundary-status" class="wc-source" role="status"></p>
@@ -219,8 +219,7 @@ export function createWholeCellViewer({canvas,state:S,taxonomy,request,navigate,
   const compNames=['B-rich','T-rich','B/T segregated','B/T mixed','B/T intermediate','Low lymphoid / discordant','Unscored'];
   const compColors=['#7763c4','#2f9b9e','#d09838','#c35d93','#587da3','#8a979e','#a9afb5'];
   const stageLabels={E:'E · Early TLS',P:'P · Primary follicle-like TLS',S:'S · Secondary follicle-like TLS',Unassigned:'Unassigned'};
-  const stageNames=['E','P','S','Unassigned'],stageColors=['#ebaa36','#63b9e5','#c382e3','#a1a1a8'];
-  const yellowColors=stageNames.map(()=> '#fbef54');
+  const stageNames=['E','P','S','Unassigned'],stageColors=['#f5cf54','#61d5ec','#d2a6ff','#d1cdd5'];
   let tlsGeometry=null;
   function updateBoundaryStatus(){
     text($('wc-boundary-status'),boundaryLoadError?'Continuous outlines unavailable. Showing the previous refinement.':'');
@@ -228,15 +227,17 @@ export function createWholeCellViewer({canvas,state:S,taxonomy,request,navigate,
   function regionRings(r){return tlsRings(r,$('wc-tls-boundary').value);}
   function regionBounds(r){return tlsBounds(r,$('wc-tls-boundary').value);}
   function tlsStyle(){
-    const mode=$('wc-tls-colour').value;
-    return {stage:mode!=='composition',names:mode==='composition'?compNames:stageNames,
-      colors:mode==='uniform'?yellowColors:mode==='stage'?stageColors:compColors};
+    const stage=$('wc-tls-colour').value==='stage';
+    return {stage,names:stage?stageNames:compNames,colors:stage?stageColors:compColors};
   }
   function tlsClass(r){
     return $('wc-tls-colour').value==='composition'?(r.composition_type||'Unscored'):(r.science?.stage||'Unassigned');
   }
   function renderTLSControls(){
     if(!index)return;const {stage,names,colors}=tlsStyle();
+    $('tls-stage-colors').hidden=!stage;
+    $('tls-stage-colors').innerHTML=['E · Early','P · Primary','S · Secondary'].map((name,i)=>
+      `<span title="${stageLabels[stageNames[i]]}"><i aria-hidden="true" style="background:${stageColors[i]}"></i>${name}</span>`).join('');
     const candidates=index.regions.filter(r=>!r.control),count=Object.fromEntries(names.map(n=>[n,candidates.filter(r=>tlsClass(r)===n).length]));
     $('wc-tls-filter').innerHTML='<option value="all">All TLS candidates</option>'+names.map(n=>`<option value="${escape(n)}">${escape(stage?stageLabels[n]:n)} · ${count[n]}</option>`).join('');
     text($('wc-tls-counts'),`${candidates.length} TLS candidates`);
@@ -257,7 +258,9 @@ export function createWholeCellViewer({canvas,state:S,taxonomy,request,navigate,
     for(const r of annotated){if(boxes.length>=8)break;const label=`C${String(r.candidate_id).padStart(3,'0')} · ${tlsClass(r)}`;
       const bounds=regionBounds(r),w=Math.min(S.w-20,label.length*5.6+12),h=20,x=Math.max(w/2+5,Math.min(S.w-w/2-5,((bounds[0]+bounds[2])/2-S.cx)*S.scale+S.w/2)),y=Math.max(60,Math.min(S.h-25,((bounds[1]+bounds[3])/2-S.cy)*S.scale+S.h/2));
       const box=[x-w/2,y-h/2,x+w/2,y+h/2];if(boxes.some(b=>intersects(b,[box[0]-5,box[1]-5,box[2]+5,box[3]+5])))continue;
-      const span=document.createElement('span');span.textContent=label;span.style.left=`${x}px`;span.style.top=`${y}px`;$('tls-labels').append(span);boxes.push(box);}
+      const span=document.createElement('span');span.textContent=label;span.style.left=`${x}px`;span.style.top=`${y}px`;
+      span.style.setProperty('--region-colour',colors[Math.max(0,names.indexOf(tlsClass(r)))]);
+      $('tls-labels').append(span);boxes.push(box);}
 
     if(!withCells)canvas.dataset.renderer='WebGL TLS contours';canvas.dataset.tlsVisible=visible.length;canvas.dataset.tlsSelected=selected.length;
   }

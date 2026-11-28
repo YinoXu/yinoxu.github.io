@@ -66,7 +66,7 @@ h2 { letter-spacing: -.035em; font-size: clamp(1.3rem, 2.4vw, 1.72rem); line-hei
 .button-outline:hover { background: #f1eaf9; }
 .button-primary { background: #56358a; border: 1px solid #56358a; color: #fff; }
 .button-primary:hover { background: #45296f; }
-.reviewer-frame { display: block; width: 100%; height: clamp(650px, 84vh, 970px); background: #fff; border: 1px solid #d9cde7; border-radius: 15px; box-shadow: 0 11px 34px #42265d13; }
+.reviewer-frame { display: block; width: 100%; height: var(--reviewer-height, clamp(650px, 84vh, 970px)); background: #fff; border: 1px solid #d9cde7; border-radius: 15px; box-shadow: 0 11px 34px #42265d13; }
 .viewer-note { margin: 11px 2px 0; font-size: .81rem; color: var(--muted); }
 .explore-more { margin: 33px 0; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: clamp(19px, 3vw, 32px); background: #eee7f7; border: 1px solid #e3d6ef; border-radius: 15px; }
 .references { max-width: 950px; padding-bottom: 42px; }
@@ -89,7 +89,7 @@ dialog p { margin: 9px 0 20px; }
   .hero::after { background: linear-gradient(90deg, #27183a 3%, #27183af5 39%, #352047b5 100%); }
   .hero p { font-size: .92rem; padding-right: 11px; }
   .hero-image-label { display: none; }
-  .reviewer-frame { height: min(740px, max(630px, 82dvh)); }
+  .reviewer-frame { height: var(--reviewer-height, min(740px, max(630px, 82dvh))); }
 }
 @media (max-width: 470px) {
   .site-header, main { width: calc(100% - 24px); }
