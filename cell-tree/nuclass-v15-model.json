@@ -1,0 +1,25 @@
+{
+  "name": "NuClass v15",
+  "version": "NuClass-v15-H0-dense1536-X65-hierarchical47",
+  "checkpointStep": 59712,
+  "checkpointSHA256": "65dc70df5a6db6881b079e560f0a8a1c463264dd49ead577c2ac1a5e960bcf45",
+  "parameters": 1150916215,
+  "trainingCellRecords": 119094846,
+  "completedPasses": 2,
+  "backbone": "H-optimus-0, all parameters fine-tuned",
+  "tapsZeroBased": [9, 19, 29, 39],
+  "semanticChannels": 1536,
+  "detailChannels": 512,
+  "contextChannels": 1536,
+  "routeCount": 14,
+  "conditionalGroupCount": 16,
+  "leafCount": 47,
+  "posterior": "p(leaf) = p(route) * p(group | route) * p(leaf | group); softmax within each sibling set",
+  "inputs": {"pixels": 512, "mpp": 0.5, "suppliedNuclearCoordinates": true, "organIdentity": true},
+  "sourceEvidence": {
+    "model.pySHA256": "9a9e0ed8fd133371ef7bbc3126d041e03c76d773d3c5c37952be3da7739daf0c",
+    "PROTOCOL.jsonSHA256": "055935400baf3f8b2bcdb1e7179a59d711978cee93c51a44d86cc907f34836b1",
+    "MODEL_ONTOLOGY.jsonSHA256": "9c07baa3ca3f345c5b209a86e40916403194bdcd3dfe069c12d7074e2c44dc01",
+    "description": "Architecture transcribed from the frozen v15 source/model.py and PROTOCOL.json; checkpoint matched to MODEL_LOCK.json and the published manifest-v15.json. Ontology binding hash records the original training artifact; display hierarchy is read directly from manifest-v15.json."
+  }
+}

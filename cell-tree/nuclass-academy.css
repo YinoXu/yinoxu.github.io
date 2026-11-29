@@ -57,6 +57,8 @@ h1 { font-size: clamp(2.35rem, 4.5vw, 4.1rem); font-weight: 720; letter-spacing:
 .hero p { max-width: 53ch; font-size: 1rem; line-height: 1.52; color: #f0e9f9; }
 .hero-image-label { position: absolute; right: 16px; bottom: 13px; background: #28163dd9; border-radius: 6px; color: #f9f2ff; padding: 5px 9px; font-size: .75rem; }
 .viewer-section { margin-top: 24px; scroll-margin-top: 15px; }
+.cell-atlas-section { margin-top: 36px; scroll-margin-top: 15px; }
+.ontology-frame { display: block; width: 100%; height: var(--atlas-height, 760px); background: #f7f5fa; border: 1px solid #d9cde7; border-radius: 15px; }
 .section-header { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin: 0 1px 13px; }
 h2 { letter-spacing: -.035em; font-size: clamp(1.3rem, 2.4vw, 1.72rem); line-height: 1.18; }
 .section-header p, .explore-more p, dialog p { color: var(--muted); line-height: 1.5; margin-top: 5px; }
@@ -95,6 +97,7 @@ dialog p { margin: 9px 0 20px; }
   .site-header, main { width: calc(100% - 24px); }
   .site-header { min-height: 54px; }
   .site-header nav a, .button { font-size: .8rem; }
+  .site-header nav { gap: 12px; }
   .hero { border-radius: 15px; }
   .hero-content { padding: 22px; }
   .hero h1 { font-size: clamp(2.15rem, 10vw, 2.8rem); }

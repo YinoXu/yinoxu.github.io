@@ -6,6 +6,8 @@ The default is S07, fine resolution, every one of the 47 leaf classes selected, 
 
 ## Teaching features
 
+The companion `../nuclass-ontology.html` cell atlas reads `data/manifest-v15.json` directly: 47 leaves, 63 biological tree nodes and the same 15 lineage / 5 broad display cuts. It supports branch focus, expand/collapse, search, shareable node URLs, SVG export and a compact mobile outline. Its node player edits an illustrative output posterior and uses the viewer's winning-leaf ancestral support rule; it does not run inference or simulate the model's conditional logits. The model panel describes the independently verified 14-route / 16-conditional-group head, with source hashes and the checkpoint binding in `../nuclass-v15-model.json`. These factorization groups are distinct from the display cuts. `Tree.html` and `nuclass-proof.html` retain compatibility links to the atlas and player. Run `node scripts/test_nuclass_taxonomy.mjs` from the repository root to check the hierarchy and all 2,820 leaf/resolution/threshold combinations against the shipped resolver.
+
 The inspector pairs the model’s selected cell or region with general histology notes. Cell guides cover all 47 predicted types, with parent categories read directly from the frozen taxonomy. Multi-select broad groups and lineages apply to the existing per-type filters.
 
 The guided cell examples use saved single-nucleus masks with one exterior and no holes. Guided TLS examples use saved crop-stable E/P/S calls. E, P and S use gold, cyan and lilac on the audited continuous TLS outlines. The contour options compare saved versions and the teaching cards use the original-region composition counts and the separately sourced stage predictions.
