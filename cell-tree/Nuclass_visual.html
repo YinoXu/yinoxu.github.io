@@ -6,7 +6,7 @@
   <meta name="description" content="Learn to read tissue with NuClass. Explore predicted cell types, cell morphology and lymphoid structures on two annotated H&E slides.">
   <title>NuClass · Tissue Atlas</title>
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="nuclass-academy.css?v=2">
+  <link rel="stylesheet" href="nuclass-academy.css?v=3">
   <script type="module" src="nuclass-academy.mjs?v=2"></script>
 </head>
 <body>
@@ -35,8 +35,8 @@
       <p class="viewer-note">Cell identities and TLS stages are model predictions. Use this atlas to learn morphology and tissue context.</p>
     </section>
     <section class="explore-more" aria-labelledby="explore-title">
-      <div><h2 id="explore-title">Explore beyond these slides</h2><p>Try the NuClass model on your own tissue images.</p></div>
-      <button class="button button-primary" id="see-more" aria-haspopup="dialog">See more</button>
+      <div><h2 id="explore-title">Explore beyond these slides</h2><p>Explore cell architecture across the TLS atlas, or use NuClass on your own tissue images when the model becomes available.</p></div>
+      <div class="explore-actions"><button class="button button-outline model-download" id="see-more" aria-haspopup="dialog"><span>Download NuClass model</span><small>Coming soon</small></button><a class="button button-primary" href="tls-atlas/">Explore the TLS atlas</a></div>
     </section>
     <section class="references" id="references" aria-labelledby="references-heading">
       <h2 id="references-heading">References</h2>
@@ -57,7 +57,7 @@
       <button class="close" type="submit" aria-label="Close">×</button>
       <span class="dialog-kicker">NuClass model</span>
       <h2 id="model-title">Coming soon</h2>
-      <p>The self-serve model will let you explore predictions on your own images.</p>
+      <p>NuClass model downloads are coming soon. In the meantime, explore cell identities and TLS architecture in the interactive atlases.</p>
       <button class="button button-primary" type="submit">Back to the atlas</button>
     </form>
   </dialog>
