@@ -1,2 +1,66 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>NuClass · Cell explorer</title><meta name="description" content="Read tissue, cell by cell. Select a region to explore predicted cell types, counts and proportions."><link rel="icon" href="/favicon.svg"><style>html,body{margin:0;background:#faf9fb}iframe{width:100%;height:100dvh;min-height:600px;display:block;border:0}</style></head><body><iframe id="viewer" src="nuclass-reviewer/index.html?v=less1" title="NuClass cell explorer" allow="fullscreen" allowfullscreen></iframe><script>addEventListener('message',e=>{const f=document.getElementById('viewer');if(e.origin===location.origin&&e.source===f.contentWindow&&e.data?.type==='NUCLASS_REVIEWER_HEIGHT'&&Number.isFinite(e.data.height)){f.style.height=Math.max(innerHeight,e.data.height)+'px';}});</script></body></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Learn to read tissue with NuClass. Explore predicted cell types, cell morphology and lymphoid structures on two annotated H&E slides.">
+  <title>NuClass · Tissue Atlas</title>
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="nuclass-academy.css?v=3">
+  <script type="module" src="nuclass-academy.mjs?v=2"></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="../" aria-label="NuClass, research homepage"><span class="brand-mark" aria-hidden="true"></span>NuClass</a>
+    <nav aria-label="On this page">
+      <a href="#reviewer">Slide explorer</a>
+      <a href="#references">References</a>
+    </nav>
+  </header>
+  <main>
+    <section class="hero" aria-labelledby="intro">
+      <div class="hero-content">
+        <span class="hero-kicker">Interactive histology atlas</span>
+        <h1 id="intro">Read tissue, cell by cell.</h1>
+        <p>Explore lung tissue, cell identities, and whole-cell contours.</p>
+      </div>
+      <span class="hero-image-label">H&amp;E · S07</span>
+    </section>
+    <section class="viewer-section" id="reviewer" aria-labelledby="viewer-heading">
+      <div class="section-header">
+        <div><h2 id="viewer-heading">Slide explorer</h2><p>Click a cell to inspect it. Shift-drag to count a region.</p></div>
+        <a class="button button-outline" href="nuclass-reviewer/index.html?v=restore1" target="_blank" rel="noopener">Open full viewer</a>
+      </div>
+      <iframe class="reviewer-frame" src="nuclass-reviewer/index.html?v=restore1" title="NuClass slide explorer for samples S07 and S03" allow="fullscreen" allowfullscreen></iframe>
+      <p class="viewer-note">Cell identities and TLS stages are model predictions. Use this atlas to learn morphology and tissue context.</p>
+    </section>
+    <section class="explore-more" aria-labelledby="explore-title">
+      <div><h2 id="explore-title">Explore beyond these slides</h2><p>Explore the TLS atlas. Model downloads are coming soon.</p></div>
+      <div class="explore-actions"><button class="button button-outline model-download" id="see-more" aria-haspopup="dialog"><span>Download NuClass model</span><small>Coming soon</small></button><a class="button button-primary" href="tls-atlas/">Explore the TLS atlas</a></div>
+    </section>
+    <section class="references" id="references" aria-labelledby="references-heading">
+      <h2 id="references-heading">References</h2>
+      <details id="ontology-reference">
+        <summary><span>Cell type hierarchy</span></summary>
+        <a class="reference-link" href="nuclass-ontology.html" target="_blank" rel="noopener">Open the interactive tree</a>
+        <iframe title="NuClass cell type hierarchy" data-src="nuclass-ontology.html"></iframe>
+      </details>
+      <details id="proof-reference">
+        <summary><span>Model proof &amp; interactive demo</span></summary>
+        <a class="reference-link" href="../files/Nuclass_Tree.pdf" target="_blank" rel="noopener">Open the proof PDF</a>
+        <a class="reference-link" href="nuclass-proof.html" target="_blank" rel="noopener">Open the interactive proof</a>
+        <iframe title="NuClass interactive theorem and proof" data-src="nuclass-proof.html"></iframe>
+      </details>
+    </section>
+  </main>
+  <dialog id="model-dialog" aria-labelledby="model-title">
+    <form method="dialog">
+      <button class="close" type="submit" aria-label="Close">×</button>
+      <span class="dialog-kicker">NuClass model</span>
+      <h2 id="model-title">Coming soon</h2>
+      <p>Model weights and instructions will be available here.</p>
+      <button class="button button-primary" type="submit">Back to the atlas</button>
+    </form>
+  </dialog>
+</body>
+</html>
