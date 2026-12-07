@@ -1,0 +1,11 @@
+label,model,comparator,n,mean_delta,ci_low,ci_high,improved,worse,tied,interpretation
+TLS,fine,official_hooknet,23,0.1537257367407671,0.08401302859986287,0.24988873236099032,21,1,1,Descriptive paired patient bootstrap; DEV selection and multiple comparisons are not corrected
+TLS,fine,he,23,0.04648150813228135,0.01925942413892708,0.07539868783292833,18,3,2,Descriptive paired patient bootstrap; DEV selection and multiple comparisons are not corrected
+TLS,coarse,he,23,0.0423849293578775,0.011788433122426679,0.07213274531123759,18,3,2,Descriptive paired patient bootstrap; DEV selection and multiple comparisons are not corrected
+TLS,fine,coarse,23,0.004096578774403848,-0.002584628500838251,0.011848728735252986,12,9,2,Descriptive paired patient bootstrap; DEV selection and multiple comparisons are not corrected
+TLS,fine,composition,23,0.005471836119941371,-0.005383937572529065,0.017224134670923943,12,9,2,Descriptive paired patient bootstrap; DEV selection and multiple comparisons are not corrected
+GC,fine,official_hooknet,8,0.14810454644143292,0.02934277532071328,0.2563919038831942,6,2,0,Descriptive paired patient bootstrap; DEV selection and multiple comparisons are not corrected
+GC,fine,he,8,0.13806302992245345,0.02961125591433027,0.24372578639311243,7,1,0,Descriptive paired patient bootstrap; DEV selection and multiple comparisons are not corrected
+GC,coarse,he,8,0.13114882857926807,0.0181194654012534,0.24554344762674488,6,2,0,Descriptive paired patient bootstrap; DEV selection and multiple comparisons are not corrected
+GC,fine,coarse,8,0.00691420134318535,-0.015874510422494978,0.03720851652759004,2,6,0,Descriptive paired patient bootstrap; DEV selection and multiple comparisons are not corrected
+GC,fine,composition,8,0.026804800470112508,-0.028530840696044182,0.09824866238873455,4,4,0,Descriptive paired patient bootstrap; DEV selection and multiple comparisons are not corrected

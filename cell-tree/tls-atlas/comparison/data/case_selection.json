@@ -1,0 +1,306 @@
+[
+  {
+    "id": "case_01",
+    "patient": "TCGA-33-AASD",
+    "file_id": "613e2f9a-b354-4ce1-ab03-c3fbea3d751f",
+    "label": "TLS",
+    "bounds": [
+      11,
+      31,
+      13,
+      32
+    ],
+    "keys": [
+      "613e2f9a-b354-4ce1-ab03-c3fbea3d751f_11_31",
+      "613e2f9a-b354-4ce1-ab03-c3fbea3d751f_12_31"
+    ],
+    "title": "A compact TLS: less excess segmentation",
+    "kind": "Selected improvement",
+    "selection": "Reuse the previously published complete-positive illustrative example; not a population estimate",
+    "annotation_id": 1
+  },
+  {
+    "id": "case_02",
+    "patient": "TCGA-L3-A4E7",
+    "file_id": "479c73df-95ee-4b1d-a68b-40e0fee3bbd7",
+    "label": "TLS",
+    "bounds": [
+      80,
+      41,
+      81,
+      43
+    ],
+    "keys": [
+      "479c73df-95ee-4b1d-a68b-40e0fee3bbd7_80_41",
+      "479c73df-95ee-4b1d-a68b-40e0fee3bbd7_80_42"
+    ],
+    "title": "TLS boundary closer to the human annotation",
+    "kind": "Selected improvement",
+    "selection": "Reuse the previously published complete-positive illustrative example; not a population estimate",
+    "annotation_id": 5
+  },
+  {
+    "id": "case_03",
+    "patient": "TCGA-77-6843",
+    "file_id": "b663ac14-deaf-4da0-a0c0-9f39c91eee29",
+    "label": "TLS",
+    "bounds": [
+      73,
+      28,
+      74,
+      30
+    ],
+    "keys": [
+      "b663ac14-deaf-4da0-a0c0-9f39c91eee29_73_28",
+      "b663ac14-deaf-4da0-a0c0-9f39c91eee29_73_29"
+    ],
+    "title": "Reduced extension beyond the annotated TLS",
+    "kind": "Selected improvement",
+    "selection": "Reuse the previously published complete-positive illustrative example; not a population estimate",
+    "annotation_id": 8
+  },
+  {
+    "id": "case_04",
+    "patient": "TCGA-33-4586",
+    "file_id": "f93239f4-a9c6-4eb7-ade3-a034bc2e5d46",
+    "label": "TLS",
+    "bounds": [
+      67,
+      50,
+      69,
+      52
+    ],
+    "keys": [
+      "f93239f4-a9c6-4eb7-ade3-a034bc2e5d46_67_50",
+      "f93239f4-a9c6-4eb7-ade3-a034bc2e5d46_68_50",
+      "f93239f4-a9c6-4eb7-ade3-a034bc2e5d46_67_51",
+      "f93239f4-a9c6-4eb7-ade3-a034bc2e5d46_68_51"
+    ],
+    "title": "A larger TLS: improved area agreement",
+    "kind": "Selected improvement",
+    "selection": "Reuse the previously published complete-positive illustrative example; not a population estimate",
+    "annotation_id": 2
+  },
+  {
+    "id": "case_05",
+    "patient": "TCGA-43-5668",
+    "file_id": "35b59dea-86f1-498d-8978-df5b6df164af",
+    "label": "GC",
+    "bounds": [
+      20,
+      27,
+      22,
+      29
+    ],
+    "keys": [
+      "35b59dea-86f1-498d-8978-df5b6df164af_20_27",
+      "35b59dea-86f1-498d-8978-df5b6df164af_21_27",
+      "35b59dea-86f1-498d-8978-df5b6df164af_20_28",
+      "35b59dea-86f1-498d-8978-df5b6df164af_21_28"
+    ],
+    "title": "Complete germinal center: recovered segmentation",
+    "kind": "Selected improvement",
+    "selection": "Reuse the previously published complete-positive illustrative example; not a population estimate",
+    "annotation_id": 6
+  },
+  {
+    "id": "case_06",
+    "patient": "TCGA-85-A5B5",
+    "file_id": "ac618c10-c084-42bb-bf09-1f4aae69ed38",
+    "label": "GC",
+    "bounds": [
+      6,
+      19,
+      7,
+      21
+    ],
+    "keys": [
+      "ac618c10-c084-42bb-bf09-1f4aae69ed38_6_19",
+      "ac618c10-c084-42bb-bf09-1f4aae69ed38_6_20"
+    ],
+    "title": "Complete germinal center: improved localization",
+    "kind": "Selected improvement",
+    "selection": "Reuse the previously published complete-positive illustrative example; not a population estimate",
+    "annotation_id": 25
+  },
+  {
+    "id": "case_07",
+    "patient": "TCGA-33-AASI",
+    "file_id": "41fe0f3e-d2d6-4f7a-9018-27b1fef2b430",
+    "label": "TLS",
+    "bounds": [
+      93,
+      20,
+      94,
+      21
+    ],
+    "keys": [
+      "41fe0f3e-d2d6-4f7a-9018-27b1fef2b430_93_20"
+    ],
+    "title": "Unannotated TLS prediction substantially reduced",
+    "kind": "False-positive reduction",
+    "selection": "Largest reduction of predicted TLS area among GT-TLS-negative fields with official area >= 5000 um2; one field per patient"
+  },
+  {
+    "id": "case_08",
+    "patient": "TCGA-J1-A4AH",
+    "file_id": "d7b57bca-6c28-4876-b726-b9e06bb359e6",
+    "label": "TLS",
+    "bounds": [
+      78,
+      68,
+      79,
+      69
+    ],
+    "keys": [
+      "d7b57bca-6c28-4876-b726-b9e06bb359e6_78_68"
+    ],
+    "title": "Unannotated TLS prediction substantially reduced",
+    "kind": "False-positive reduction",
+    "selection": "Largest reduction of predicted TLS area among GT-TLS-negative fields with official area >= 5000 um2; one field per patient"
+  },
+  {
+    "id": "case_09",
+    "patient": "TCGA-22-0940",
+    "file_id": "e63b3a58-4ff8-499b-a42b-f35cfc86cd0f",
+    "label": "TLS",
+    "bounds": [
+      27,
+      9,
+      28,
+      10
+    ],
+    "keys": [
+      "e63b3a58-4ff8-499b-a42b-f35cfc86cd0f_27_9"
+    ],
+    "title": "Typical positive improvement",
+    "kind": "Typical positive gain",
+    "selection": "Closest to the median positive fine-versus-official TLS Dice gain (0.1375); human TLS area 1,000..50,000 um2."
+  },
+  {
+    "id": "case_10",
+    "patient": "TCGA-L3-A4E7",
+    "file_id": "479c73df-95ee-4b1d-a68b-40e0fee3bbd7",
+    "label": "TLS",
+    "bounds": [
+      51,
+      69,
+      52,
+      70
+    ],
+    "keys": [
+      "479c73df-95ee-4b1d-a68b-40e0fee3bbd7_51_69"
+    ],
+    "title": "Remaining error: missed TLS tissue",
+    "kind": "Remaining failure",
+    "selection": "Largest fine-versus-official TLS Dice loss on an eligible positive field; distinct patient."
+  },
+  {
+    "id": "case_11",
+    "patient": "TCGA-22-1016",
+    "file_id": "260fa9bd-ccd3-4a5a-85fa-92114bb0140c",
+    "label": "TLS",
+    "bounds": [
+      48,
+      25,
+      49,
+      26
+    ],
+    "keys": [
+      "260fa9bd-ccd3-4a5a-85fa-92114bb0140c_48_25"
+    ],
+    "title": "Low predicted B/T support in a removed false positive",
+    "kind": "Low B/T support",
+    "selection": "Two lowest exact predicted B+T fractions among GT-TLS-negative fields with official TLS area >= 5000 um2 and reduced fine-arm area; selection is illustrative and model-informed"
+  },
+  {
+    "id": "case_12",
+    "patient": "TCGA-33-4586",
+    "file_id": "f93239f4-a9c6-4eb7-ade3-a034bc2e5d46",
+    "label": "TLS",
+    "bounds": [
+      49,
+      28,
+      50,
+      29
+    ],
+    "keys": [
+      "f93239f4-a9c6-4eb7-ade3-a034bc2e5d46_49_28"
+    ],
+    "title": "Low predicted B/T support in a removed false positive",
+    "kind": "Low B/T support",
+    "selection": "Two lowest exact predicted B+T fractions among GT-TLS-negative fields with official TLS area >= 5000 um2 and reduced fine-arm area; selection is illustrative and model-informed"
+  },
+  {
+    "id": "case_13",
+    "patient": "TCGA-39-5030",
+    "file_id": "4de59d57-e818-479e-aa96-6dfddf05afb6",
+    "label": "TLS",
+    "bounds": [
+      87,
+      43,
+      88,
+      44
+    ],
+    "keys": [
+      "4de59d57-e818-479e-aa96-6dfddf05afb6_87_43"
+    ],
+    "title": "TLS boundary correction: Dice 0.462 \u2192 0.933",
+    "kind": "High-gain selected field",
+    "selection": "Ranked descending by fine-minus-official TLS Dice among all archived fields with manual TLS area \u2265 5,000 \u03bcm\u00b2 and fine Dice \u2265 0.85; first four distinct patients. Fixed 256 \u03bcm fields; partial objects are explicitly disclosed."
+  },
+  {
+    "id": "case_14",
+    "patient": "TCGA-43-5668",
+    "file_id": "35b59dea-86f1-498d-8978-df5b6df164af",
+    "label": "TLS",
+    "bounds": [
+      69,
+      29,
+      70,
+      30
+    ],
+    "keys": [
+      "35b59dea-86f1-498d-8978-df5b6df164af_69_29"
+    ],
+    "title": "TLS boundary correction: Dice 0.510 \u2192 0.876",
+    "kind": "High-gain selected field",
+    "selection": "Ranked descending by fine-minus-official TLS Dice among all archived fields with manual TLS area \u2265 5,000 \u03bcm\u00b2 and fine Dice \u2265 0.85; first four distinct patients. Fixed 256 \u03bcm fields; partial objects are explicitly disclosed."
+  },
+  {
+    "id": "case_15",
+    "patient": "TCGA-22-0940",
+    "file_id": "e63b3a58-4ff8-499b-a42b-f35cfc86cd0f",
+    "label": "TLS",
+    "bounds": [
+      30,
+      6,
+      31,
+      7
+    ],
+    "keys": [
+      "e63b3a58-4ff8-499b-a42b-f35cfc86cd0f_30_6"
+    ],
+    "title": "TLS boundary correction: Dice 0.543 \u2192 0.851",
+    "kind": "High-gain selected field",
+    "selection": "Ranked descending by fine-minus-official TLS Dice among all archived fields with manual TLS area \u2265 5,000 \u03bcm\u00b2 and fine Dice \u2265 0.85; first four distinct patients. Fixed 256 \u03bcm fields; partial objects are explicitly disclosed."
+  },
+  {
+    "id": "case_16",
+    "patient": "TCGA-66-2791",
+    "file_id": "8f165550-c581-4174-abaf-34dfeced32e0",
+    "label": "TLS",
+    "bounds": [
+      13,
+      2,
+      14,
+      3
+    ],
+    "keys": [
+      "8f165550-c581-4174-abaf-34dfeced32e0_13_2"
+    ],
+    "title": "TLS boundary correction: Dice 0.635 \u2192 0.917",
+    "kind": "High-gain selected field",
+    "selection": "Ranked descending by fine-minus-official TLS Dice among all archived fields with manual TLS area \u2265 5,000 \u03bcm\u00b2 and fine Dice \u2265 0.85; first four distinct patients. Fixed 256 \u03bcm fields; partial objects are explicitly disclosed."
+  }
+]
